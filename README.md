@@ -22,3 +22,4 @@
 
 - 本地开发配置放在项目根目录 `.env`
 - 示例模板请使用 `.env.example`，不要把真实密钥提交到仓库
+- `TaskState` 最小持久化默认使用 Redis（`REDIS_URL` + `TASK_STATE_REDIS_KEY_PREFIX`）

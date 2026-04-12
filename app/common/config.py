@@ -31,6 +31,7 @@ class Settings(BaseSettings):
     # 会话状态存储配置
     redis_url: str = "redis://127.0.0.1:6379/0"
     assistant_session_ttl_seconds: int = 1800
+    task_state_redis_key_prefix: str = "assistant:task_state"
 
     model_config = SettingsConfigDict(
         env_file=".env",

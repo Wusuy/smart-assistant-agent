@@ -156,7 +156,7 @@
 
 - `task_type`
 - `task_stage`
-- `selected_agent`
+- `agent_name`
 - `needs_clarification`
 
 ### 2. Agent 协议最小闭环
@@ -215,6 +215,24 @@
 2. 不存在绕过 Main Agent 的领域直调 API
 3. Reply Composer 成为唯一最终输出出口
 4. 至少有基础接口回归验证
+
+## 5.6 Phase 1 收口清单（2026-04-12）
+
+| 条目 | 当前状态 | 是否满足门禁 |
+| --- | --- | --- |
+| Main Agent 最小决策能力 | 已接入 LLM-first，输出 `agent_name/task_type/task_stage/needs_clarification` | 是 |
+| 澄清短路 | `needs_clarification=true` 时主链直接返回，不下钻 SubAgent | 是 |
+| Agent 协议字段 | `AgentRequest/AgentDecision/AgentResult` 已落地并用于主链 | 是 |
+| Reply Composer 唯一出口 | API 最终响应统一经过 `ReplyComposer` | 是 |
+| TaskState 生命周期 | 已通过 `TaskStateService -> RedisTaskStateStore` 接入主链读写 | 是 |
+| trace_id 主链透传 | `ChatRuntime -> AgentRequest -> Runner -> AgentResult -> ChatResponse` | 是 |
+| 最小日志链路 | 已记录 request/decision/routing/completion/reply 关键事件 | 是 |
+| 门禁测试 | 已新增 `tests/test_phase1_gate.py` 覆盖主链门禁点 | 是 |
+
+### 5.6.1 阶段结论
+
+- 当前代码满足 Phase 1 门禁标准。
+- Phase 1 可关闭，下一步进入 Phase 2（知识与查询双闭环）准备。
 
 ---
 
