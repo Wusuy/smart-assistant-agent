@@ -94,44 +94,67 @@ class AgentGraphRunner:
             )
             return result
 
-        handlers = {
-            "knowledge": knowledge_agent_service.handle,
-            "query": query_agent_service.handle,
-            "booking": booking_agent_service.handle,
-            "planning": planning_agent_service.handle,
-        }
-        handler = handlers.get(decision.agent_name)
-        if handler is None:
-            raise RuntimeError("ROUTE_DECISION_ERROR")
-
-        self._log_event(
-            "subagent_routed",
-            request,
-            agent_name=decision.agent_name,
-            task_type=decision.task_type,
-            task_stage=decision.task_stage,
-        )
-
-        result = handler(routed).model_copy(update={"trace_id": request.trace_id})
-
-        state.task_type = result.task_type
-        state.task_stage = result.task_stage
-        state.recent_results.append(
-            {
-                "agent_name": result.agent_name,
-                "task_type": result.task_type,
-                "task_stage": result.task_stage,
-                "summary": result.reply_draft,
+        if decision.agent_name == "main":
+            # Main Agent 自己处理
+            result = main_agent_service.handle(routed, decision).model_copy(update={"trace_id": request.trace_id})
+            
+            state.task_type = result.task_type
+            state.task_stage = result.task_stage
+            state.recent_results.append(
+                {
+                    "agent_name": result.agent_name,
+                    "task_type": result.task_type,
+                    "task_stage": result.task_stage,
+                    "summary": result.reply_draft,
+                }
+            )
+            task_state_service.save_task_state(request.session_id, state)
+            self._log_event(
+                "main_agent_handled",
+                request,
+                agent_name=result.agent_name,
+                task_type=result.task_type,
+                task_stage=result.task_stage,
+            )
+        else:
+            handlers = {
+                "knowledge": knowledge_agent_service.handle,
+                "query": query_agent_service.handle,
+                "booking": booking_agent_service.handle,
+                "planning": planning_agent_service.handle,
             }
-        )
-        task_state_service.save_task_state(request.session_id, state)
-        self._log_event(
-            "subagent_completed",
-            request,
-            agent_name=result.agent_name,
-            task_type=result.task_type,
-            task_stage=result.task_stage,
-        )
+            handler = handlers.get(decision.agent_name)
+            if handler is None:
+                raise RuntimeError("ROUTE_DECISION_ERROR")
+
+            self._log_event(
+                "subagent_routed",
+                request,
+                agent_name=decision.agent_name,
+                task_type=decision.task_type,
+                task_stage=decision.task_stage,
+            )
+
+            result = handler(routed).model_copy(update={"trace_id": request.trace_id})
+
+            state.task_type = result.task_type
+            state.task_stage = result.task_stage
+            state.recent_results.append(
+                {
+                    "agent_name": result.agent_name,
+                    "task_type": result.task_type,
+                    "task_stage": result.task_stage,
+                    "summary": result.reply_draft,
+                }
+            )
+            task_state_service.save_task_state(request.session_id, state)
+            self._log_event(
+                "subagent_completed",
+                request,
+                agent_name=result.agent_name,
+                task_type=result.task_type,
+                task_stage=result.task_stage,
+            )
 
         finalized = main_agent_service.finalize(routed, result)
         self._log_event(

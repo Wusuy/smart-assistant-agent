@@ -45,6 +45,37 @@ class MainAgentService:
         except (ValidationError, ValueError, OSError) as exc:
             raise RuntimeError("ROUTE_DECISION_ERROR") from exc
 
+    def _load_self_handle_prompt(self) -> str:
+        """加载 Main Agent 自处理的系统提示词。"""
+        prompt_path = Path(__file__).resolve().parents[2] / "capabilities" / "llm" / "prompts" / "main_agent_self_handle_prompt.md"
+        return prompt_path.read_text(encoding="utf-8")
+
+    def handle(self, request: AgentRequest, decision: AgentDecision) -> AgentResult:
+        """处理 Main Agent 自己处理的请求。"""
+        try:
+            # 加载自处理的系统提示词
+            system_prompt = self._load_self_handle_prompt()
+            # 为自处理场景构建用户提示词
+            user_prompt = f"请基于以下用户消息生成合适的回复：\n\n{request.user_message}"
+            
+            # 调用 LLM 生成自然语言回答
+            reply = llm_client.invoke(
+                system_prompt=system_prompt,
+                user_prompt=user_prompt
+            )
+        except Exception as exc:
+            # 发生错误时使用默认回答
+            print("main self handle failed:", repr(exc))
+            reply = "我是旅游助手，有什么可以帮助你的吗？"
+        
+        return AgentResult(
+            agent_name="main",
+            task_type=decision.task_type,
+            task_stage=decision.task_stage,
+            reply_draft=reply,
+            facts={}
+        )
+
     def finalize(self, request: AgentRequest, result: AgentResult) -> AgentResult:
         """主链最终阶段直接回传结构化结果，交由 Reply Composer 统一装配。"""
         return result

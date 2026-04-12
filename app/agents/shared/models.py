@@ -21,7 +21,7 @@ class AgentRequest(BaseModel):
 
 
 class AgentDecision(BaseModel):
-    agent_name: Literal["knowledge", "query", "booking", "planning"]
+    agent_name: Literal["knowledge", "query", "booking", "planning", "main"]
     task_type: str
     task_stage: str
     needs_clarification: bool = False

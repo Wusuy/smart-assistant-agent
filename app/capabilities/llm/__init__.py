@@ -44,7 +44,8 @@ class LLMClient:
             raise ValueError("LLM 输出不是 JSON 对象")
         return parsed
 
-    def invoke_json(self, system_prompt: str, user_prompt: str) -> dict:
+    def _call_llm(self, system_prompt: str, user_prompt: str) -> str:
+        """内部方法：调用 LLM 并返回原始内容。"""
         if settings.llm_provider != "openai_compatible":
             raise ValueError("当前仅支持 openai_compatible provider")
         if not settings.llm_api_key:
@@ -79,8 +80,16 @@ class LLMClient:
         except (KeyError, IndexError, TypeError) as exc:
             raise ValueError("LLM 响应缺少 choices.message.content") from exc
 
-        content = self._normalize_content(raw_content)
+        return self._normalize_content(raw_content)
+
+    def invoke_json(self, system_prompt: str, user_prompt: str) -> dict:
+        """调用 LLM 并返回 JSON 格式结果。"""
+        content = self._call_llm(system_prompt, user_prompt)
         return self._extract_json(content)
+
+    def invoke(self, system_prompt: str, user_prompt: str) -> str:
+        """调用 LLM 生成自然语言回答。"""
+        return self._call_llm(system_prompt, user_prompt)
 
 
 llm_client = LLMClient()
