@@ -26,9 +26,8 @@ class MainAgentService:
             "session_id": request.session_id,
             "user_id": request.user_id,
             "user_message": request.user_message,
-            "task_type": request.task_type,
-            "task_stage": request.task_stage,
             "state": request.state,
+            "history": request.history,
         }
         return (
             "请基于以下上下文输出路由决策 JSON，不要输出解释文字。\n"
@@ -43,6 +42,10 @@ class MainAgentService:
             )
             return AgentDecision.model_validate(llm_output)
         except (ValidationError, ValueError, OSError) as exc:
+            raise RuntimeError("ROUTE_DECISION_ERROR") from exc
+        except Exception as exc:
+            # 捕获其他所有异常，如 httpx 相关异常
+            print(f"Main Agent decision failed: {repr(exc)}")
             raise RuntimeError("ROUTE_DECISION_ERROR") from exc
 
     def _load_self_handle_prompt(self) -> str:
@@ -63,9 +66,13 @@ class MainAgentService:
                 system_prompt=system_prompt,
                 user_prompt=user_prompt
             )
+        except (ValidationError, ValueError, OSError) as exc:
+            # 处理验证错误、值错误和操作系统相关错误
+            print("main self handle validation/os error:", repr(exc))
+            reply = "抱歉，我在处理您的请求时遇到了一些问题，请稍后再试。"
         except Exception as exc:
-            # 发生错误时使用默认回答
-            print("main self handle failed:", repr(exc))
+            # 捕获其他所有异常，如 httpx 相关异常
+            print("main self handle unexpected error:", repr(exc))
             reply = "我是旅游助手，有什么可以帮助你的吗？"
         
         return AgentResult(

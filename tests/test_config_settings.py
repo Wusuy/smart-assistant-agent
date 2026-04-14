@@ -26,4 +26,6 @@ def test_settings_contains_runtime_fields():
     assert settings.ticket_api_timeout > 0
     assert settings.redis_url
     assert settings.assistant_session_ttl_seconds > 0
+    assert settings.history_state_redis_key_prefix
+    assert settings.assistant_history_max_messages > 0
 

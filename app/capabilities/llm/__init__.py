@@ -55,32 +55,39 @@ class LLMClient:
         if not settings.llm_base_url:
             raise ValueError("LLM_BASE_URL 未配置")
 
-        response = httpx.post(
-            self._build_chat_url(),
-            headers={
-                "Authorization": f"Bearer {settings.llm_api_key}",
-                "Content-Type": "application/json",
-            },
-            json={
-                "model": settings.llm_model,
-                "temperature": settings.llm_temperature,
-                "max_tokens": settings.llm_max_output_tokens,
-                "messages": [
-                    {"role": "system", "content": system_prompt},
-                    {"role": "user", "content": user_prompt},
-                ],
-            },
-            timeout=settings.llm_timeout,
-        )
-        response.raise_for_status()
-
-        body = response.json()
         try:
-            raw_content = body["choices"][0]["message"]["content"]
-        except (KeyError, IndexError, TypeError) as exc:
-            raise ValueError("LLM 响应缺少 choices.message.content") from exc
+            response = httpx.post(
+                self._build_chat_url(),
+                headers={
+                    "Authorization": f"Bearer {settings.llm_api_key}",
+                    "Content-Type": "application/json",
+                },
+                json={
+                    "model": settings.llm_model,
+                    "temperature": settings.llm_temperature,
+                    "max_tokens": settings.llm_max_output_tokens,
+                    "messages": [
+                        {"role": "system", "content": system_prompt},
+                        {"role": "user", "content": user_prompt},
+                    ],
+                },
+                timeout=settings.llm_timeout,
+            )
+            response.raise_for_status()
 
-        return self._normalize_content(raw_content)
+            body = response.json()
+            try:
+                raw_content = body["choices"][0]["message"]["content"]
+            except (KeyError, IndexError, TypeError) as exc:
+                raise ValueError("LLM 响应缺少 choices.message.content") from exc
+
+            return self._normalize_content(raw_content)
+        except httpx.TimeoutException as e:
+            raise ValueError(f"LLM 请求超时: {str(e)}") from e
+        except httpx.RequestError as e:
+            raise ValueError(f"LLM 请求错误: {str(e)}") from e
+        except Exception as e:
+            raise ValueError(f"LLM 调用失败: {str(e)}") from e
 
     def invoke_json(self, system_prompt: str, user_prompt: str) -> dict:
         """调用 LLM 并返回 JSON 格式结果。"""

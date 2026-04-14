@@ -18,6 +18,7 @@ class AgentRequest(BaseModel):
     task_type: str | None = None
     task_stage: str | None = None
     state: dict = Field(default_factory=dict)
+    history: list[dict] = Field(default_factory=list)
 
 
 class AgentDecision(BaseModel):

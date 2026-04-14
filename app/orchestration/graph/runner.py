@@ -23,26 +23,35 @@ class AgentGraphRunner:
     """主链编排执行器。"""
 
     @staticmethod
+    @staticmethod
     def _log_event(
-        event: str,
-        request: AgentRequest,
-        agent_name: str | None = None,
-        task_type: str | None = None,
-        task_stage: str | None = None,
+            event: str,
+            request: AgentRequest,
+            agent_name: str | None = None,
+            task_type: str | None = None,
+            task_stage: str | None = None,
     ) -> None:
+        try:
+            state = TaskState.model_validate(request.state)
+        except Exception:
+            state = TaskState()
+
+        effective_task_type = task_type if task_type is not None else state.task_type
+        effective_task_stage = task_stage if task_stage is not None else state.task_stage
+
         logger.info(
-            "Event: %s\n"  
-            "  Trace ID: %s\n"  
-            "  Session ID: %s\n"  
-            "  Agent: %s\n"  
-            "  Task Type: %s\n"  
+            "Event: %s\n"
+            "  Trace ID: %s\n"
+            "  Session ID: %s\n"
+            "  Agent: %s\n"
+            "  Task Type: %s\n"
             "  Task Stage: %s",
             event,
             request.trace_id,
             request.session_id,
             agent_name,
-            task_type,
-            task_stage,
+            effective_task_type,
+            effective_task_stage,
         )
 
     def run(self, request: AgentRequest) -> AgentResult:
@@ -156,10 +165,14 @@ class AgentGraphRunner:
                 task_stage=result.task_stage,
             )
 
-        finalized = main_agent_service.finalize(routed, result)
+        # 使用最新的状态更新 routed 请求对象，确保 finalize 使用最新的状态
+        updated_routed = routed.model_copy(
+            update={"state": state.model_dump()}
+        )
+        finalized = main_agent_service.finalize(updated_routed, result)
         self._log_event(
             "reply_ready",
-            request,
+            updated_routed,
             agent_name=finalized.agent_name,
             task_type=finalized.task_type,
             task_stage=finalized.task_stage,
