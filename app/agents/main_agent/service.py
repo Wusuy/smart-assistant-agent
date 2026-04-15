@@ -40,6 +40,7 @@ class MainAgentService:
                 system_prompt=self._load_main_prompt(),
                 user_prompt=self._build_user_prompt(request),
             )
+            print(f"Main Agent LLM raw output: {llm_output}")
             return AgentDecision.model_validate(llm_output)
         except (ValidationError, ValueError, OSError) as exc:
             raise RuntimeError("ROUTE_DECISION_ERROR") from exc
