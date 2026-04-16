@@ -1,11 +1,13 @@
 from pydantic import ValidationError
 
 from app.tools.registry import TOOL_REGISTRY
-from app.tools.schemas import QueryTicketInventoryInput, ToolResult
+from app.tools.schemas import QueryOrderStatusInput, QueryTicketInventoryInput, QueryAllOrdersInput, ToolResult
 
 
 TOOL_INPUT_SCHEMAS = {
 	"query_ticket_inventory": QueryTicketInventoryInput,
+	"query_order_status": QueryOrderStatusInput,
+	"query_all_orders": QueryAllOrdersInput,
 }
 
 
@@ -30,5 +32,3 @@ class ToolGateway:
 
 
 tool_gateway = ToolGateway()
-
-

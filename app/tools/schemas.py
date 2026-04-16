@@ -11,9 +11,19 @@ class QueryTicketInventoryInput(BaseModel):
     time_range: str | None = None
 
 
+class QueryOrderStatusInput(BaseModel):
+    trace_id: str | None = None
+    order_no: str = Field(..., min_length=1)
+    auth_token: str = Field(..., min_length=1)
+
+
+class QueryAllOrdersInput(BaseModel):
+    trace_id: str | None = None
+    auth_token: str = Field(..., min_length=1)
+
+
 class ToolResult(BaseModel):
     success: bool
     data: dict = Field(default_factory=dict)
     message: str = ""
     error_code: str | None = None
-

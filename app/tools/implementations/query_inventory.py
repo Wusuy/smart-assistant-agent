@@ -12,6 +12,7 @@ logger = logging.getLogger(__name__)
 # Phase 2 最小兼容补充：只覆盖联调中高频简称，不扩展为大规模规则库。
 SCENIC_ALIASES = {
     "西湖": ["west lake", "west lake scenic area"],
+    "黄山": ["huangshan", "Yellow Mountain Scenic Area"],
 }
 
 
